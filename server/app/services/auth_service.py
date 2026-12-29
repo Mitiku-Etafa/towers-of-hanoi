@@ -1,23 +1,22 @@
 from sqlalchemy.orm import Session
 
+from app.core.security import verify_password, create_access_token
 from app.models.user import User
-from app.schemas.user import UserCreate
-from app.core.security import hash_password
 
 
-def create_user(
-    db: Session,
-    user_data: UserCreate,
-):
-    user = User(
-        username=user_data.username,
-        email=user_data.email,
-        password=hash_password(user_data.password),
+def login_user(db: Session, email: str, password: str):
+    user = db.query(User).filter(User.email == email).first()
+
+    if user is None:
+        return None
+
+    if not verify_password(password, user.password):
+        return None
+
+    token = create_access_token(
+        {
+            "sub": str(user.id)
+        }
     )
 
-    db.add(user)
-    db.commit()
-    db.refresh(user)
-
-    return user
-    
+    return token
