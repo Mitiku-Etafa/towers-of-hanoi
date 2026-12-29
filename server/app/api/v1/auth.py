@@ -1,23 +1,47 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
-from app.schemas.auth import LoginRequest, TokenResponse
-from app.services.auth_service import login_user
+from app.schemas.user import UserCreate, UserResponse
+from fastapi.security import OAuth2PasswordRequestForm
+from app.schemas.auth import TokenResponse
+from app.services.auth_service import create_user, login_user
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+router = APIRouter(
+    prefix="/auth",
+    tags=["Authentication"],
+)
 
 
-@router.post("/login", response_model=TokenResponse)
-def login(
-    credentials: LoginRequest,
+@router.post(
+    "/register",
+    response_model=UserResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def register(
+    user: UserCreate,
     db: Session = Depends(get_db),
 ):
-    token = login_user(db, credentials.email, credentials.password)
+    return create_user(db, user)
+
+
+@router.post(
+    "/login",
+    response_model=TokenResponse,
+)
+def login(
+    form_data: OAuth2PasswordRequestForm = Depends(),
+    db: Session = Depends(get_db),
+):
+    token = login_user(
+        db,
+        form_data.username,   # We will use the email here
+        form_data.password,
+    )
 
     if token is None:
         raise HTTPException(
-            status_code=401,
+            status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password",
         )
 
