@@ -114,3 +114,9 @@ class GameEngine:
             "optimal": optimal,
             "efficiency": round(efficiency, 2),
         }
+
+    @classmethod
+    def from_state(cls, state):
+        engine = cls(state.disk_count)
+        engine.state = state
+        return engine
