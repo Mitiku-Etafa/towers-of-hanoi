@@ -23,3 +23,20 @@ class GameState:
                 [],
             ],
         )
+
+    @classmethod
+    def from_database(
+        cls,
+        disk_count,
+        towers,
+        move_count,
+        history=None,
+        redo_stack=None,
+    ):
+        return cls(
+            disk_count=disk_count,
+            towers=towers,
+            move_count=move_count,
+            history=history or [],
+            redo_stack=redo_stack or [],
+        )
