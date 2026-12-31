@@ -27,16 +27,23 @@ export default function Login() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const normalizedEmail = form.email.trim().toLowerCase();
+    if (!normalizedEmail.endsWith("@gmail.com")) {
+      setError("Email must finish with @gmail.com.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      const data = await login(form);
+      const data = await login({ ...form, email: normalizedEmail });
       localStorage.setItem("token", data.access_token);
       const user = await getCurrentUser();
       setUser(user);
       navigate("/dashboard");
-    } catch {
-      setError("Invalid email or password.");
+    } catch (err) {
+      setError(err.response?.data?.detail || "Invalid email or password.");
     } finally {
       setSubmitting(false);
     }
@@ -65,7 +72,7 @@ export default function Login() {
             label="Email"
             name="email"
             type="email"
-            placeholder="you@example.com"
+            placeholder="you@gmail.com"
             value={form.email}
             onChange={handleChange}
             required
