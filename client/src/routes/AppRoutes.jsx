@@ -1,39 +1,57 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 
-import Login from "../pages/Login";
-import Register from "../pages/Register";
 import Dashboard from "../pages/Dashboard";
 import Game from "../pages/Game";
+import Leaderboard from "../pages/Leaderboard";
+import Login from "../pages/Login";
+import NotFound from "../pages/NotFound";
+import Profile from "../pages/Profile";
+import Register from "../pages/Register";
 
-import ProtectedRoute from "./ProtectedRoute";
 import AppLayout from "../components/layout/AppLayout";
+import ProtectedRoute from "./ProtectedRoute";
 
 export default function AppRoutes() {
-    return (
-        <BrowserRouter>
-            <Routes>
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public Routes */}
+        <Route path="/" element={<Login />} />
+        <Route path="/register" element={<Register />} />
 
-                {/* Public Routes */}
+        {/* Shared Layout Routes */}
+        <Route element={<AppLayout />}>
+          <Route path="/leaderboard" element={<Leaderboard />} />
 
-                <Route path="/" element={<Login />} />
+          {/* Protected Routes */}
+          <Route
+            path="/dashboard"
+            element={
+              <ProtectedRoute>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/game"
+            element={
+              <ProtectedRoute>
+                <Game />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <Profile />
+              </ProtectedRoute>
+            }
+          />
+        </Route>
 
-                <Route path="/register" element={<Register />} />
-
-                {/* Protected Routes */}
-
-                <Route
-                    element={
-                        <ProtectedRoute>
-                            <AppLayout />
-                        </ProtectedRoute>
-                    }
-                >
-                    <Route path="/dashboard" element={<Dashboard />} />
-
-                    <Route path="/game" element={<Game />} />
-                </Route>
-
-            </Routes>
-        </BrowserRouter>
-    );
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }

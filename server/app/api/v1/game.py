@@ -11,6 +11,7 @@ from app.schemas.game import (
 )
 from app.services.game_service import (
     create_game,
+    get_hint,
     move_disk,
     redo_move,
     undo_move,
@@ -78,16 +79,12 @@ def redo(
     current_user: User = Depends(get_current_user),
 ):
     return redo_move(db, session_id)
-    @router.get(
-    "/{session_id}/hint"
-)
-    def hint(
-        session_id: int,
-        db: Session = Depends(get_db),
-        current_user: User = Depends(get_current_user),
-    ):
 
-        return get_hint(
-            db,
-            session_id
-        )
+
+@router.get("/{session_id}/hint")
+def hint(
+    session_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    return get_hint(db, session_id)

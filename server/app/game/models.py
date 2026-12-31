@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass, field
 
 
@@ -35,8 +36,8 @@ class GameState:
     ):
         return cls(
             disk_count=disk_count,
-            towers=towers,
+            towers=deepcopy(towers),
             move_count=move_count,
-            history=history or [],
-            redo_stack=redo_stack or [],
+            history=deepcopy(history) if history else [],
+            redo_stack=deepcopy(redo_stack) if redo_stack else [],
         )
