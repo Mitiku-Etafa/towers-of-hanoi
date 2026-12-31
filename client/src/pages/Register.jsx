@@ -26,13 +26,25 @@ export default function Register() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    const normalizedEmail = form.email.trim().toLowerCase();
+    if (!normalizedEmail.endsWith("@gmail.com")) {
+      setError("Email must finish with @gmail.com.");
+      return;
+    }
+
     setSubmitting(true);
 
     try {
-      await register(form);
+      await register({ ...form, email: normalizedEmail });
       navigate("/");
     } catch (err) {
-      setError(err.response?.data?.detail || "Registration failed.");
+      const detail = err.response?.data?.detail;
+      if (Array.isArray(detail)) {
+        setError(detail[0]?.msg || "Registration failed.");
+      } else {
+        setError(detail || "Registration failed.");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -72,7 +84,7 @@ export default function Register() {
             label="Email"
             name="email"
             type="email"
-            placeholder="you@example.com"
+            placeholder="you@gmail.com"
             value={form.email}
             onChange={handleChange}
             required

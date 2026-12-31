@@ -33,9 +33,16 @@ def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
     db: Session = Depends(get_db),
 ):
+    email = form_data.username.strip().lower()
+    if not email.endswith("@gmail.com"):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Email must finish with @gmail.com",
+        )
+
     token = login_user(
         db,
-        form_data.username,   # We will use the email here
+        email,   # We will use the email here
         form_data.password,
     )
 
