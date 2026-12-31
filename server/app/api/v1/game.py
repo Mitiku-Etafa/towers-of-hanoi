@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Path
 from sqlalchemy.orm import Session
 
 from app.api.dependencies import get_current_user
@@ -12,6 +12,7 @@ from app.schemas.game import (
 from app.services.game_service import (
     create_game,
     get_hint,
+    get_state_space_info,
     move_disk,
     redo_move,
     undo_move,
@@ -88,3 +89,10 @@ def hint(
     current_user: User = Depends(get_current_user),
 ):
     return get_hint(db, session_id)
+
+
+@router.get("/state-space/{disk_count}")
+def state_space(
+    disk_count: int = Path(ge=3, le=6),
+):
+    return get_state_space_info(disk_count)

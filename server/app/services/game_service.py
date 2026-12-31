@@ -136,6 +136,10 @@ def get_hint(
 ):
     session = _get_session_or_404(db, session_id)
     solver = HanoiSolver(session.disk_count)
-    return {
-        "next_move": solver.get_next_move(session.move_count)
-    }
+    return solver.get_next_move_from_state(session.towers)
+
+
+def get_state_space_info(disk_count: int) -> dict:
+    """Return constructed state-space metadata and path cost metrics."""
+    solver = HanoiSolver(disk_count)
+    return solver.get_state_space_summary()

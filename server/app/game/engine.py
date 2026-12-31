@@ -1,6 +1,7 @@
 from copy import deepcopy
 
 from app.game.models import GameState
+from app.game.state_space import get_operators, goal_test, path_cost
 from app.game.validator import MoveValidator
 
 
@@ -70,48 +71,25 @@ class GameEngine:
         return True
 
     def is_completed(self):
-
-        return (
-            len(self.state.towers[2])
-            == self.state.disk_count
-        )
+        return goal_test(self.state.towers, self.state.disk_count)
 
     def get_available_moves(self):
-
-        moves = []
-
-        for source in range(3):
-            for destination in range(3):
-
-                if source == destination:
-                    continue
-
-                valid, _ = MoveValidator.validate(
-                    self.state,
-                    source,
-                    destination,
-                )
-
-                if valid:
-                    moves.append(
-                        (source, destination)
-                    )
-
-        return moves
+        return get_operators(self.state.towers)
 
     def get_statistics(self):
-
         optimal = (2 ** self.state.disk_count) - 1
+        current_cost = path_cost(self.state.history) if self.state.history else self.state.move_count
 
         efficiency = (
-            optimal / self.state.move_count * 100
-            if self.state.move_count
+            optimal / current_cost * 100
+            if current_cost
             else 100
         )
 
         return {
-            "moves": self.state.move_count,
+            "moves": current_cost,
             "optimal": optimal,
+            "path_cost": current_cost,
             "efficiency": round(efficiency, 2),
         }
 
