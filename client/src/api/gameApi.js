@@ -39,3 +39,11 @@ export const redoMove = async (sessionId) => {
 
     return response.data;
 };
+
+export const getHint = async (sessionId) => {
+    const response = await api.get(
+        `/game/${sessionId}/hint`
+    );
+
+    return response.data;
+};

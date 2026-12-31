@@ -34,9 +34,12 @@ A full-stack **Towers of Hanoi** puzzle web application built with **React + Vit
   - SQLAlchemy 2 ORM models (`User`, `GameSession`, `GameScore`) backed by PostgreSQL (`psycopg`) and versioned with **Alembic** migrations.
   - Server-authoritative game engine (`app/game/`):
     - `GameState` (`models.py`): Holds `disk_count`, `towers`, `move_count`, `history`, and `redo_stack`, deep-copying JSON state loaded from PostgreSQL.
-    - `MoveValidator` (`validator.py`): Validates tower indices (`0..2`), non-empty source, and disk-size ordering.
-    - `GameEngine` (`engine.py`): Executes `move_disk`, `undo_move`, `redo_move`, `is_completed`, and statistics calculations.
-    - `HanoiSolver` (`solver.py`): Recursive solver that computes the optimal move sequence and next suggested move (`get_next_move`).
+    - `MoveValidator` (`validator.py`): Validates tower indices (`0..2`), non-empty source, and disk-size ordering (operators & preconditions).
+    - `state_space.py`: Defines `initial_state`, `goal_test`, `step_cost`, `path_cost`, `get_operators`, `apply_operator`, `construct_state_space` (full $3^n$ state-space graph), and `shortest_path_bfs`.
+    - `GameEngine` (`engine.py`): Executes `move_disk`, `undo_move`, `redo_move`, `is_completed` (`goal_test`), `get_available_moves`, and path-cost statistics.
+    - `HanoiSolver` (`solver.py`): Provides recursive optimal solutions and BFS state-space hints (`get_next_move_from_state`) from any board state.
+
+> See [docs/AI_FORMULATION.md](docs/AI_FORMULATION.md) for the formal AI problem formulation (set of states, operators, state-space graph counts, goal test function, and path cost).
 
 ### 2. Gameplay & Data Flow
 
@@ -58,7 +61,8 @@ A full-stack **Towers of Hanoi** puzzle web application built with **React + Vit
 | `POST` | `/api/v1/game/{session_id}/move` | Yes | Move top disk from `source` to `destination` |
 | `POST` | `/api/v1/game/{session_id}/undo` | Yes | Undo last move |
 | `POST` | `/api/v1/game/{session_id}/redo` | Yes | Redo last undone move |
-| `GET` | `/api/v1/game/{session_id}/hint` | Yes | Get next optimal move from `HanoiSolver` |
+| `GET` | `/api/v1/game/{session_id}/hint` | Yes | Get BFS optimal next move & remaining path cost |
+| `GET` | `/api/v1/game/state-space/{disk_count}` | No | Construct state space & return counts/sample transitions (`disk_count`: 3–6) |
 | `GET` | `/api/v1/scores/leaderboard` | No | Fetch top 10 scores by efficiency |
 
 ---
@@ -83,7 +87,7 @@ towers-of-hanoi/
     │   ├── api/v1/                 # Route handlers (auth, users, game, scores, health)
     │   ├── core/                   # Config settings & JWT/bcrypt security helpers
     │   ├── db/                     # SQLAlchemy engine, SessionLocal, Base, get_db
-    │   ├── game/                   # GameEngine, GameState, MoveValidator, HanoiSolver
+    │   ├── game/                   # GameEngine, GameState, MoveValidator, HanoiSolver, state_space
     │   ├── models/                 # User, GameSession, GameScore
     │   ├── schemas/                # Pydantic request/response schemas
     │   └── services/               # auth_service, game_service
@@ -132,14 +136,14 @@ The app runs at `http://localhost:5173`.
 **Current Stage:** **Working Full-Stack MVP (End-to-End Playable & Styled)**
 
 ### Completed
+- Formal AI formulation in [docs/AI_FORMULATION.md](docs/AI_FORMULATION.md) and `state_space.py` (states, operators, BFS state-space construction, `goal_test`, `step_cost`, `path_cost`, and `/api/v1/game/state-space/{disk_count}`).
 - User registration, bcrypt password hashing, JWT login, and protected routes.
 - PostgreSQL database schema and Alembic migrations (`users`, `game_sessions`, `game_scores`).
-- Full playable game loop (`/game`) with server-side move validation, undo/redo persistence, difficulty selection (3, 4, 5 disks), live move/time/optimal tracking, and win modal.
+- Full playable game loop (`/game`) with server-side move validation, undo/redo persistence, BFS optimal Hint button, difficulty selection (3, 4, 5 disks), live move/time/optimal tracking, and win modal.
 - Automatic `GameScore` recording on completion and live `/leaderboard` + Dashboard top-5 score preview.
 - Unified dark cosmic UI across `Login`, `Register`, `Dashboard`, `Game`, `Leaderboard`, `Profile`, `NotFound`, `Navbar`, `Sidebar`, and `Footer`.
 
 ### Next / Remaining Enhancements
-- **Hint UI:** Wire the existing `GET /api/v1/game/{session_id}/hint` (`HanoiSolver`) endpoint to a Hint button on the Game page.
 - **Elapsed Time Persistence:** Send or compute elapsed game duration on the backend when saving `GameScore` (currently `elapsed_time` defaults to `0` in `GameSession`).
 - **Session Ownership Check:** Enforce `session.user_id == current_user.id` in `game_service` on move/undo/redo/hint requests.
 - **Leaderboard Usernames:** Join `User.username` in `GET /api/v1/scores/leaderboard` so all players display usernames rather than `Player #<id>`.

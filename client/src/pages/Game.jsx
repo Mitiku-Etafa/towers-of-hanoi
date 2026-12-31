@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
 import {
+  getHint,
   moveDisk,
   redoMove,
   startGame,
@@ -13,6 +14,8 @@ import Controls from "../components/game/Controls";
 import GameBoard from "../components/game/GameBoard";
 import GameInfo from "../components/game/GameInfo";
 import WinModal from "../components/game/WinModal";
+
+const TOWER_NAMES = ["Tower A", "Tower B", "Tower C"];
 
 const DIFFICULTIES = [
   { value: 3, label: "Easy (3 disks)" },
@@ -28,6 +31,7 @@ export default function Game() {
   const [game, setGame] = useState(null);
   const [selectedTower, setSelectedTower] = useState(null);
   const [error, setError] = useState(null);
+  const [hint, setHint] = useState(null);
   const [won, setWon] = useState(false);
   const [difficulty, setDifficulty] = useState(defaultDifficulty);
   const [time, setTime] = useState(0);
@@ -35,6 +39,7 @@ export default function Game() {
   const createGame = useCallback(async (diskCount = difficulty) => {
     try {
       setError(null);
+      setHint(null);
       setWon(false);
       setSelectedTower(null);
       setTime(0);
@@ -75,6 +80,7 @@ export default function Game() {
 
     try {
       setError(null);
+      setHint(null);
       const updated = await moveDisk(game.id, selectedTower, index);
       setGame(updated);
 
@@ -91,6 +97,7 @@ export default function Game() {
   async function handleUndo() {
     try {
       setError(null);
+      setHint(null);
       const updated = await undoMove(game.id);
       setGame(updated);
       setWon(updated.status === "COMPLETED");
@@ -102,11 +109,23 @@ export default function Game() {
   async function handleRedo() {
     try {
       setError(null);
+      setHint(null);
       const updated = await redoMove(game.id);
       setGame(updated);
       setWon(updated.status === "COMPLETED");
     } catch (err) {
       setError(err.response?.data?.detail || "Failed to redo move.");
+    }
+  }
+
+  async function handleHint() {
+    if (won) return;
+    try {
+      setError(null);
+      const data = await getHint(game.id);
+      setHint(data);
+    } catch (err) {
+      setError(err.response?.data?.detail || "Failed to get hint.");
     }
   }
 
@@ -163,6 +182,18 @@ export default function Game() {
         </div>
       )}
 
+      {hint?.next_move && (
+        <div className="rounded-xl border border-indigo-400/30 bg-indigo-500/15 px-4 py-3 text-sm font-medium text-indigo-100">
+          💡 Optimal next move:{" "}
+          <strong className="text-amber-300">
+            {TOWER_NAMES[hint.next_move[0]]} → {TOWER_NAMES[hint.next_move[1]]}
+          </strong>{" "}
+          (remaining path cost:{" "}
+          <strong className="text-white">{hint.remaining_path_cost}</strong>{" "}
+          {hint.remaining_path_cost === 1 ? "move" : "moves"})
+        </div>
+      )}
+
       <GameBoard
         towers={game.towers}
         selectedTower={selectedTower}
@@ -172,6 +203,7 @@ export default function Game() {
       <Controls
         undo={handleUndo}
         redo={handleRedo}
+        onHint={handleHint}
         onRestart={() => createGame(difficulty)}
       />
 
