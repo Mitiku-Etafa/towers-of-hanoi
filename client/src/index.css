@@ -5,4 +5,130 @@ body {
   font-family: Inter, system-ui, -apple-system, sans-serif;
   background: #0d0a24;
   color: #f8fafc;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* Light theme overrides */
+html[data-theme="light"] body {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+html[data-theme="light"] .theme-shell {
+  background: linear-gradient(to bottom, #f8fafc, #eef2ff, #f1f5f9) !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .theme-header,
+html[data-theme="light"] .theme-footer {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .theme-card {
+  background: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .theme-card-muted {
+  background: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .theme-text-primary {
+  color: #0f172a !important;
+}
+
+html[data-theme="light"] .theme-text-secondary {
+  color: #475569 !important;
+}
+
+/* High-contrast accessibility mode */
+html[data-contrast="high"] * {
+  outline-color: #fbbf24 !important;
+}
+
+html[data-contrast="high"] .theme-card,
+html[data-contrast="high"] .theme-card-muted {
+  border-width: 2px !important;
+  border-color: #f59e0b !important;
+}
+
+html[data-contrast="high"] button:focus-visible,
+html[data-contrast="high"] a:focus-visible,
+html[data-contrast="high"] input:focus-visible,
+html[data-contrast="high"] select:focus-visible,
+html[data-contrast="high"] [role="button"]:focus-visible {
+  outline: 3px solid #fbbf24 !important;
+  outline-offset: 2px !important;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-7px);
+  }
+  40% {
+    transform: translateX(7px);
+  }
+  60% {
+    transform: translateX(-5px);
+  }
+  80% {
+    transform: translateX(5px);
+  }
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes trophyBounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-8px) scale(1.08);
+  }
+}
+
+@keyframes diskDrop {
+  0% {
+    transform: translateY(-10px);
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+.animate-shake {
+  animation: shake 0.36s ease-in-out;
+}
+
+.animate-pop-in {
+  animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-trophy {
+  animation: trophyBounce 1.6s ease-in-out infinite;
+}
+
+.animate-disk-drop {
+  animation: diskDrop 0.22s ease-out;
 }

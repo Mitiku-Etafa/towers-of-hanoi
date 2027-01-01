@@ -160,3 +160,65 @@ def shortest_path_bfs(
             queue.append((nxt, next_path))
 
     raise ValueError("Goal state is unreachable from the given tower configuration.")
+
+
+def optimal_hint_from_state(
+    towers: TowerState,
+    disk_count: int,
+    target: int = 2,
+) -> dict:
+    """Compute exact next optimal move and remaining path cost in O(n) from any valid state."""
+    pos: dict[int, int] = {}
+    for peg_idx, peg in enumerate(towers):
+        for disk in peg:
+            pos[disk] = peg_idx
+
+    cost = 0
+    current_target = target
+    next_move: Operator | None = None
+
+    for k in range(disk_count, 0, -1):
+        src = pos.get(k)
+        if src is None:
+            raise ValueError(f"Missing disk {k} in tower state.")
+        if src != current_target:
+            cost += 1 << (k - 1)
+            next_move = (src, current_target)
+            current_target = 3 - src - current_target
+
+    return {
+        "next_move": list(next_move) if next_move is not None else None,
+        "remaining_path_cost": cost,
+        "optimal_total_cost": (2 ** disk_count) - 1,
+    }
+
+
+def optimal_solution_from_state(
+    towers: TowerState,
+    disk_count: int,
+    target: int = 2,
+) -> list[Operator]:
+    """Compute the full remaining optimal move sequence from any valid tower state."""
+    pos: dict[int, int] = {}
+    for peg_idx, peg in enumerate(towers):
+        for disk in peg:
+            pos[disk] = peg_idx
+
+    moves: list[Operator] = []
+
+    def _move_stack(k: int, dest: int) -> None:
+        if k <= 0:
+            return
+        src = pos[k]
+        if src == dest:
+            _move_stack(k - 1, dest)
+            return
+
+        aux = 3 - src - dest
+        _move_stack(k - 1, aux)
+        moves.append((src, dest))
+        pos[k] = dest
+        _move_stack(k - 1, dest)
+
+    _move_stack(disk_count, target)
+    return moves

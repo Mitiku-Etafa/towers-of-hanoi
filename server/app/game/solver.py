@@ -1,6 +1,8 @@
 from app.game.state_space import (
     TowerState,
     construct_state_space,
+    optimal_hint_from_state,
+    optimal_solution_from_state,
     path_cost,
     shortest_path_bfs,
 )
@@ -40,13 +42,29 @@ class HanoiSolver:
         return solution[current_move_count]
 
     def get_next_move_from_state(self, towers: TowerState) -> dict:
-        """Compute the optimal next move and remaining path cost from any state via BFS."""
-        result = shortest_path_bfs(towers, self.disk_count)
-        moves = result["moves"]
+        """Compute the optimal next move and remaining path cost from any state."""
+        if self.disk_count <= 5:
+            result = shortest_path_bfs(towers, self.disk_count)
+            moves = result["moves"]
+            return {
+                "next_move": list(moves[0]) if moves else None,
+                "remaining_path_cost": result["path_cost"],
+                "states_explored": result["states_explored"],
+                "optimal_total_cost": (2 ** self.disk_count) - 1,
+            }
+
+        hint = optimal_hint_from_state(towers, self.disk_count)
         return {
-            "next_move": list(moves[0]) if moves else None,
-            "remaining_path_cost": result["path_cost"],
-            "states_explored": result["states_explored"],
+            **hint,
+            "states_explored": None,
+        }
+
+    def get_solution_from_state(self, towers: TowerState) -> dict:
+        """Compute the complete optimal remaining move list from any valid state."""
+        moves = optimal_solution_from_state(towers, self.disk_count)
+        return {
+            "moves": [list(m) for m in moves],
+            "remaining_path_cost": path_cost(moves),
             "optimal_total_cost": (2 ** self.disk_count) - 1,
         }
 
