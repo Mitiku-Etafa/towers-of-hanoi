@@ -1,103 +1,67 @@
-# Towers of Hanoi — AI State-Space Search & Web App
+# Towers of Hanoi v2.0 — AI State-Space Search & Full-Stack Web App
 
-A full-stack **Towers of Hanoi** AI problem-solving application built with **React + Tailwind CSS** and **FastAPI + SQLAlchemy + PostgreSQL**. It formally models the puzzle as an AI state-space search problem and provides an interactive playable interface with BFS optimal hints, undo/redo, JWT (`@gmail.com`) authentication, and efficiency leaderboards.
+A full-stack **Towers of Hanoi** AI problem-solving web application built with **React 19 + Vite + Tailwind CSS v4 + dnd-kit** and **FastAPI + SQLAlchemy + PostgreSQL**. It formally models the puzzle as an AI state-space search problem and delivers drag-and-drop gameplay, an AI solver player, save/resume sessions, move history & replay mode, achievements, leaderboards, and dark/light/high-contrast themes.
 
 ---
 
-## AI Problem Formulation (Assignment Requirements)
+## AI Problem Formulation (Course Requirements)
 
-This project implements both parts of the course instructions for **Towers of Hanoi** in [`server/app/game/state_space.py`](server/app/game/state_space.py) and [`docs/AI_FORMULATION.md`](docs/AI_FORMULATION.md):
+Implemented in [`server/app/game/state_space.py`](server/app/game/state_space.py) and formally documented in [`docs/AI_FORMULATION.md`](docs/AI_FORMULATION.md):
 
 ### 1. States, Operators & State-Space Construction
 
-- **Set of States ($S$):**
-  - Each state is represented as three ordered peg stacks $s = (T_0, T_1, T_2)$ holding $n$ disks ($1 \dots n$, smallest to largest), where disks on every peg decrease strictly from bottom to top.
-  - **Initial State ($s_0$):** `initial_state(n)` $\rightarrow [[n, n-1, \dots, 1],\; [],\; []]$
-  - **Total Valid States:** $|S| = 3^n$
-- **Operators ($A$):**
-  - Six directed actions $\text{Move}(\text{source} \to \text{destination})$ for $\text{source}, \text{destination} \in \{0, 1, 2\}$, $\text{source} \neq \text{destination}$.
-  - **Preconditions (`MoveValidator.validate` / `get_operators`):** Source peg is non-empty, and the destination peg is either empty or its top disk is larger than the moving disk.
-  - **Transition (`apply_operator`):** Pops the top disk from `source` and pushes it onto `destination`.
-- **State-Space Graph (`construct_state_space(n)`):**
-  - Performs breadth-first traversal from $s_0$ applying all legal operators to construct the complete graph $G = (V, E)$ with $|V| = 3^n$ states and $|E| = 3(3^n - 1)$ directed transitions:
+- **Set of States ($S$):** Ordered peg stacks $s = (T_0, T_1, T_2)$ of $n$ disks ($1 \dots n$), strictly decreasing bottom-to-top, with $|S| = 3^n$ valid states and initial state `[[n, ..., 1], [], []]`.
+- **Operators ($A$):** Six directed actions $\text{Move}(\text{source} \to \text{destination})$ validated by `MoveValidator.validate()` and `get_operators()`.
+- **State-Space Graph (`construct_state_space(n)`):** Builds the complete reachable graph $G = (V, E)$ with $|V| = 3^n$ vertices and $|E| = 3(3^n - 1)$ directed transitions, exposed via `GET /api/v1/game/state-space/{disk_count}`:
 
 | Difficulty | Disks ($n$) | Total States ($3^n$) | Directed Edges ($3(3^n - 1)$) | Optimal Path Cost ($2^n - 1$) |
 | :--- | :---: | :---: | :---: | :---: |
 | Easy | $3$ | $27$ | $78$ | $7$ |
 | Medium | $4$ | $81$ | $240$ | $15$ |
 | Hard | $5$ | $243$ | $726$ | $31$ |
-
-- Exposed live via `GET /api/v1/game/state-space/{disk_count}` and used by `shortest_path_bfs()` to compute optimal hints from **any** reachable board state.
+| Expert | $6$ | $729$ | $2,184$ | $63$ |
+| Custom | $3\text{–}10$ | $3^n$ | $3(3^n - 1)$ | $2^n - 1$ (up to $1,023$) |
 
 ### 2. Goal Test Function & Path Cost
 
-- **Goal State:** `goal_state(n)` $\rightarrow [[],\; [],\; [n, n-1, \dots, 1]]$ (all disks stacked on Tower C).
-- **Goal Test Function (`goal_test` / `GameEngine.is_completed`):**
-  $$\text{GoalTest}(s) \iff T_0 = [] \;\land\; T_1 = [] \;\land\; T_2 = [n, n-1, \dots, 1]$$
-- **Path Cost (`step_cost` / `path_cost`):**
-  - **Step Cost:** Every legal move has uniform cost $1$.
-  - **Path Cost:** Total cost of a move sequence $P = [a_1, \dots, a_k]$ is $g(P) = k$.
-  - **Optimal Path Cost:** $g^*(n) = 2^n - 1$.
-  - **Efficiency Score:** Recorded on win as $\frac{2^n - 1}{g(P)} \times 100\%$.
-
-> Full mathematical definitions and code mappings are in [docs/AI_FORMULATION.md](docs/AI_FORMULATION.md).
+- **Goal Test (`goal_test` / `GameEngine.is_completed`):** Returns `True` iff $T_0 = [] \;\land\; T_1 = [] \;\land\; T_2 = [n, n-1, \dots, 1]$.
+- **Path Cost (`step_cost` / `path_cost`):** Uniform step cost $1$ per move, total path cost $g(P) = k$, optimal path cost $g^*(n) = 2^n - 1$, and efficiency $\frac{2^n - 1}{g(P)} \times 100\%$.
+- **Optimal Solver (`shortest_path_bfs` & $O(n)$ `optimal_hint_from_state`):** Powers both visual hints and the AI Auto-Solver from **any** reachable board configuration.
 
 ---
 
-## Application Features & How It Works
+## Architecture
 
-1. **Authentication (`@gmail.com`):** Users register and sign in with JWT bearer tokens (`POST /api/v1/auth/register`, `/login`); emails must end with `@gmail.com`.
-2. **Server-Authoritative Gameplay (`/game`):**
-   - Select **Easy (3 disks)**, **Medium (4 disks)**, or **Hard (5 disks)**.
-   - Click a source tower then a destination tower; `MoveValidator` enforces legal moves on the server.
-   - **Undo / Redo** persists move history and redo stacks in PostgreSQL (`GameSession`).
-   - **💡 Hint** runs `shortest_path_bfs()` from the current board state to show the next optimal move and remaining path cost.
-3. **Win Detection & Leaderboard (`/leaderboard`, `/dashboard`):**
-   - When `goal_test()` returns `True`, the session becomes `COMPLETED`, a `GameScore` is saved, and `WinModal` displays moves, optimal cost, efficiency %, and time.
-
----
-
-## API Endpoints
-
-| Method | Endpoint | Auth | Purpose |
-| :--- | :--- | :--- | :--- |
-| `POST` | `/api/v1/auth/register` | No | Register user (`@gmail.com` required) |
-| `POST` | `/api/v1/auth/login` | No | OAuth2 login (email as `username`, `@gmail.com` required) |
-| `GET` | `/api/v1/users/me` | Yes | Current authenticated user |
-| `POST` | `/api/v1/game/start` | Yes | Start new session (`disk_count`: 3–8) |
-| `POST` | `/api/v1/game/{session_id}/move` | Yes | Apply `Move(source, destination)` operator |
-| `POST` | `/api/v1/game/{session_id}/undo` | Yes | Undo last move |
-| `POST` | `/api/v1/game/{session_id}/redo` | Yes | Redo undone move |
-| `GET` | `/api/v1/game/{session_id}/hint` | Yes | BFS optimal next move & remaining path cost |
-| `GET` | `/api/v1/game/state-space/{disk_count}` | No | Construct state-space graph summary (`disk_count`: 3–6) |
-| `GET` | `/api/v1/scores/leaderboard` | No | Top 10 scores ranked by efficiency |
-
----
-
-## Project Structure
-
-```text
-towers-of-hanoi/
-├── docs/
-│   └── AI_FORMULATION.md           # Formal AI formulation (states, operators, state space, goal test, path cost)
-├── client/                         # React 19 + Vite 8 + Tailwind CSS v4 frontend
-│   └── src/
-│       ├── api/                    # Axios, auth, game, leaderboard API clients
-│       ├── components/             # common/, game/ (GameBoard, Tower, Disk, Controls, WinModal), layout/
-│       ├── context/                # AuthContext
-│       ├── pages/                  # Login, Register, Dashboard, Game, Leaderboard, Profile, NotFound
-│       └── routes/                 # AppRoutes, ProtectedRoute
-└── server/                         # FastAPI + SQLAlchemy + Alembic + PostgreSQL backend
-    ├── alembic/                    # Database migrations
-    └── app/
-        ├── api/v1/                 # auth, users, game, scores endpoints
-        ├── core/                   # Settings & JWT/bcrypt helpers
-        ├── db/                     # SQLAlchemy engine & session
-        ├── game/                   # state_space.py, engine.py, solver.py, validator.py, models.py
-        ├── models/                 # User, GameSession, GameScore
-        ├── schemas/                # Pydantic schemas & @gmail.com validation
-        └── services/               # auth_service, game_service
+```mermaid
+flowchart LR
+  User["Browser (React + Vite + dnd-kit)"] -->|HTTPS / JSON + JWT| API["FastAPI Backend (/api/v1)"]
+  API -->|Auth & Sessions| Auth["auth_service + JWT/bcrypt"]
+  API -->|Move, Undo/Redo, Jump, Stats| Engine["GameEngine + MoveValidator"]
+  API -->|Hints, Solve, State Space| AI["state_space.py + HanoiSolver (BFS / O(n))"]
+  Engine --> DB[("PostgreSQL + Alembic")]
+  Auth --> DB
 ```
+
+---
+
+## Features Implemented
+
+- **Drag & Drop + Click-to-Move:** `@dnd-kit/core` mouse & touch drag-and-drop (top disk only, valid/invalid drop highlights, invalid-drop shake animation) with click-to-move and keyboard (`1/2/3`, `A/B/C`, `Z`, `Y`, `H`) controls.
+- **AI Solver Player:** Play Next Move, Auto Solve, Pause AI, Resume AI, Slow/Normal/Fast speeds, and moving-disk highlighting.
+- **Visual Hints:** Highlights source tower, destination tower, and moving disk with an explicit explanation (`"Move Disk 1 from Tower A to Tower C."`) and remaining path cost.
+- **Save & Resume + Move History + Replay Mode:** Auto-saves every move in PostgreSQL, lists unfinished sessions on the Dashboard, lets you jump to or replay from any move (`1. A → C`), and includes a post-win Replay Mode (`0.5x / 1x / 2x`, Play/Pause, Step Back/Forward, timeline scrubber).
+- **Statistics, Achievements & Leaderboards:** Live 6-metric game bar, personal stats (`Games Played`, `Games Won`, `Best Time`, `Best Score`), 6 unlockable achievement badges, and Global / Personal / Daily / Weekly / Monthly / Difficulty-filtered leaderboards.
+- **Win Celebration, Themes & Sound:** Confetti burst + animated trophy + share score, Web Audio sound effects with mute toggle, Light/Dark/High-Contrast themes, `ErrorBoundary`, lazy-loaded routes, and `@gmail.com` auth validation.
+
+> See [docs/MULTIPLAYER_ARCHITECTURE.md](docs/MULTIPLAYER_ARCHITECTURE.md) for the planned WebSocket multiplayer & spectator architecture.
+
+---
+
+## Technologies Used
+
+- **Frontend:** React 19, Vite 8, Tailwind CSS v4, `@dnd-kit/core`, `react-router-dom`, `axios`, `canvas-confetti`, `react-hot-toast`
+- **Backend:** FastAPI, SQLAlchemy 2, Alembic, Pydantic v2, `python-jose` (JWT), `passlib`/`bcrypt`, `psycopg`
+- **Database:** PostgreSQL
 
 ---
 
@@ -108,15 +72,31 @@ towers-of-hanoi/
 cd server
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+copy .env.example .env   # update DATABASE_URL & SECRET_KEY
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
-Configure `server/.env` with `DATABASE_URL`, `SECRET_KEY`, `ALGORITHM=HS256`, and `ACCESS_TOKEN_EXPIRE_MINUTES=60`. API docs run at `http://127.0.0.1:8000/docs`.
+API docs run at `http://127.0.0.1:8000/docs`.
 
 ### Frontend (`client/`)
 ```powershell
 cd client
 npm install
+copy .env.example .env
 npm run dev
 ```
-Frontend runs at `http://localhost:5173`.
+App runs at `http://localhost:5173`.
+
+---
+
+## Deployment Guide
+
+- **Database:** Provision PostgreSQL on **Neon** or **Supabase** and copy the connection string as `DATABASE_URL`.
+- **Backend (Render):** Deploy using [`server/render.yaml`](server/render.yaml) (`rootDir: server`, `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/api/v1/health`). Set `CORS_ORIGINS` to your Vercel URL.
+- **Frontend (Vercel):** Deploy `client/` with [`client/vercel.json`](client/vercel.json) SPA rewrites and set `VITE_API_URL=https://<your-api-domain>/api/v1`.
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE).

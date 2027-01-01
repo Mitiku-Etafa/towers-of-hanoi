@@ -1,33 +1,35 @@
 import api from "./axios";
 
 export const register = async (userData) => {
-    const response = await api.post("/auth/register", userData);
-    return response.data;
+  const response = await api.post("/auth/register", userData);
+  return response.data;
 };
 
 export const login = async ({ email, password }) => {
-    const formData = new URLSearchParams();
+  const formData = new URLSearchParams();
+  formData.append("username", email);
+  formData.append("password", password);
 
-    // OAuth2PasswordRequestForm expects "username"
-    formData.append("username", email);
+  const response = await api.post("/auth/login", formData, {
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+  });
 
-    formData.append("password", password);
-
-    const response = await api.post(
-        "/auth/login",
-        formData,
-        {
-            headers: {
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
-        }
-    );
-
-    return response.data;
+  return response.data;
 };
 
-
 export const getCurrentUser = async () => {
-    const response = await api.get("/users/me");
-    return response.data;
+  const response = await api.get("/users/me");
+  return response.data;
+};
+
+export const updateProfile = async (payload) => {
+  const response = await api.patch("/users/me", payload);
+  return response.data;
+};
+
+export const getAchievements = async () => {
+  const response = await api.get("/users/me/achievements");
+  return response.data;
 };
